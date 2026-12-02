@@ -76,3 +76,17 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--cb-accent);outline-
 }
 html.cb-lock,html.cb-lock body{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.cb-teaser{animation:none}.cb-typing span{animation:none}.cb-log{scroll-behavior:auto}}
+/* callback form inside the chat */
+.cb-cbform{display:flex;flex-direction:column;gap:7px;margin-top:8px;padding:12px;border:1px solid var(--cb-border);border-radius:calc(var(--cb-radius) * .6);background:var(--cb-card-bg,var(--cb-bg));font-size:13px}
+.cb-cbtitle{font-family:var(--cb-head-font);font-size:14px}
+.cb-cbform label{display:flex;flex-direction:column;gap:3px}
+.cb-cbform label span{opacity:.8}
+.cb-cbform input,.cb-cbform select,.cb-cbform textarea{font:inherit;font-size:14px;padding:7px 9px;border-radius:var(--cb-btn-radius);border:1px solid var(--cb-border);background:var(--cb-input-bg);color:var(--cb-fg);resize:vertical}
+.cb-cbform input:focus,.cb-cbform select:focus,.cb-cbform textarea:focus{outline:2px solid var(--cb-accent);outline-offset:1px}
+.cb-cbform .cb-consent{flex-direction:row;align-items:flex-start;gap:7px;font-size:12px;line-height:1.4}
+.cb-cbform .cb-consent input{margin-top:2px;flex:none}
+.cb-cbform .cb-cta{border:0;cursor:pointer;align-self:stretch;text-align:center}
+.cb-cbform .cb-cta:disabled{opacity:.6;cursor:default}
+.cb-cberr{color:#c0151d;font-size:12.5px}
+.cb-hp{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}
+.cb-cbok{margin-top:8px}

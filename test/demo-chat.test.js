@@ -73,3 +73,22 @@ test("CORS preflight is answered for aiden.ae only", async () => {
   await handler({ method: "OPTIONS", headers: { origin: "https://evil.example" } }, other);
   assert.equal(other.headers["access-control-allow-origin"], undefined);
 });
+
+test("rickert: retrieved data-sheet excerpts go into an extra, uncached system block", async () => {
+  const { buildIndex, search, contextBlock, tokens } = await import("../lib/demo-search.js");
+  const idx = buildIndex([
+    { title: "Technisches Merkblatt: EP-Zinkphosphatgrundierung 3052", url: "https://x/3052.pdf", text: "Mischungsverhältnis 4:1 nach Gewicht. Trockenzeit staubtrocken nach 30 Minuten." },
+    { title: "Website: Entsorgungsservice", url: "https://x/entsorgung", text: "Leere Gebinde nehmen wir über Zentek zurück." },
+  ]);
+  assert.deepEqual(tokens("Trockenzeiten der Grundierung 3052"), ["trockenzeit", "grundierung", "3052"]);
+  const hits = search(idx, "Mischungsverhältnis bei 3052?");
+  assert.equal(hits[0].url, "https://x/3052.pdf");
+  assert.match(contextBlock(hits), /AUSZÜGE/);
+  assert.equal(search(idx, "xyz").length, 0);
+});
+
+test("rickert prompt offers the callback form instead of asking for phone numbers", () => {
+  assert.match(DEMO_BOTS.rickert.system, /\[\[callback\]\]/);
+  assert.match(DEMO_BOTS.rickert.system, /NICHT selbst im Chat/);
+  assert.deepEqual(DEMO_BOTS.rickert.callback.to, ["irena@aiden.ae"]);
+});

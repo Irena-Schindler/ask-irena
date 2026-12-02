@@ -4,6 +4,18 @@
 import { DEMO_BOTS } from "../lib/demo-bots.js";
 import { rateLimited, validate } from "../lib/guard.js";
 import { trimToSentence } from "./chat.js";
+import { buildIndex, contextBlock, search } from "../lib/demo-search.js";
+import { CHUNKS as RICKERT_CHUNKS } from "../lib/wissen-rickert.js";
+
+// knowledge chunks per bot (website pages and PDFs), searched per question
+const KNOWLEDGE = { rickert: RICKERT_CHUNKS };
+const indexes = {};
+export function knowledgeFor(cfg, query) {
+  const chunks = cfg.knowledge && KNOWLEDGE[cfg.knowledge];
+  if (!chunks || !chunks.length) return "";
+  indexes[cfg.knowledge] ||= buildIndex(chunks);
+  return contextBlock(search(indexes[cfg.knowledge], query));
+}
 
 export async function demoAnswer(bot, message, history = [], fetchImpl = fetch) {
   const cfg = DEMO_BOTS[bot];
@@ -16,6 +28,11 @@ export async function demoAnswer(bot, message, history = [], fetchImpl = fetch) 
     .map((m) => ({ role: m.role, content: m.content.slice(0, 1000) }));
   while (msgs.length && msgs[0].role !== "user") msgs.shift();
   msgs.push({ role: "user", content: message });
+  // search with the current question plus the previous visitor message (follow-ups like "und die Trockenzeit?")
+  const prevUser = [...msgs].reverse().slice(1).find((m) => m.role === "user");
+  const extra = knowledgeFor(cfg, `${message} ${prevUser ? prevUser.content : ""}`);
+  const system = [{ type: "text", text: cfg.system, cache_control: { type: "ephemeral" } }];
+  if (extra) system.push({ type: "text", text: extra });
   const r = await fetchImpl("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -24,7 +41,7 @@ export async function demoAnswer(bot, message, history = [], fetchImpl = fetch) 
     // thinking tokens count against max_tokens, so keep effort low and leave room for thinking plus the answer.
     body: JSON.stringify({ model: process.env.DEMO_LLM_MODEL || process.env.LLM_MODEL || "claude-haiku-5-5", max_tokens: 3000,
       output_config: { effort: "low" },
-      system: [{ type: "text", text: cfg.system, cache_control: { type: "ephemeral" } }], messages: msgs }),
+      system, messages: msgs }),
   });
   if (!r.ok) {
     // status and error type only, never the visitor's text

@@ -78,11 +78,56 @@
       });
       el.col.appendChild(wrap);
     }
-    if (p.tags.some(function (t) { return t.k === 'cta'; }) && C.cta) {
+    var wantsCallback = C.callback && p.tags.some(function (t) { return t.k === 'callback'; });
+    if (wantsCallback) callbackForm(el.col);
+    else if (p.tags.some(function (t) { return t.k === 'cta'; }) && C.cta) {
       var c = document.createElement('a'); c.className = 'cb-cta'; c.href = C.cta.url; c.target = '_blank'; c.rel = 'noopener'; c.textContent = C.cta.label;
       el.col.appendChild(c);
     }
     scroll();
+  }
+
+  // Callback request: a short form inside the chat (only on pages whose BOT config has a `callback` block).
+  function callbackForm(col) {
+    var T = C.callback.t, started = Date.now();
+    var lastQ = ''; for (var i = history.length - 1; i >= 0; i--) { if (history[i].role === 'user') { lastQ = history[i].content; break; } }
+    var f = document.createElement('form'); f.className = 'cb-cbform'; f.noValidate = true;
+    var field = function (name, label, type, req, extra) {
+      return '<label><span>' + label + (req ? ' *' : '') + '</span>' + (type === 'textarea'
+        ? '<textarea name="' + name + '" rows="2" maxlength="600"' + (extra || '') + '></textarea>'
+        : '<input name="' + name + '" type="' + type + '"' + (req ? ' required' : '') + (extra || '') + '>') + '</label>';
+    };
+    f.innerHTML = '<b class="cb-cbtitle">' + T.title + '</b>' +
+      field('name', T.name, 'text', true, ' autocomplete="name" maxlength="80"') +
+      field('company', T.company, 'text', false, ' autocomplete="organization" maxlength="120"') +
+      field('phone', T.phone, 'tel', true, ' autocomplete="tel" maxlength="30"') +
+      field('email', T.email, 'email', false, ' autocomplete="email" maxlength="120"') +
+      '<label><span>' + T.slot + '</span><select name="slot"><option value="egal">' + T.slots[0] + '</option><option value="vormittags">' + T.slots[1] + '</option><option value="nachmittags">' + T.slots[2] + '</option></select></label>' +
+      field('topic', T.topic, 'textarea', false) +
+      '<input name="hp" tabindex="-1" autocomplete="off" aria-hidden="true" class="cb-hp">' +
+      '<label class="cb-consent"><input type="checkbox" name="consent" required> <span>' + T.consent + '</span></label>' +
+      '<div class="cb-cberr" role="alert" hidden></div>' +
+      '<button type="submit" class="cb-cta">' + T.submit + '</button>';
+    // prefill with the visitor's last question, unless it was just a chip like "Rückruf anfordern"
+    if ((C.chips || []).indexOf(lastQ) === -1) f.elements.topic.value = lastQ;
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var err = f.querySelector('.cb-cberr'), btn = f.querySelector('button');
+      var v = function (n) { return (f.elements[n].value || '').trim(); };
+      var bad = v('name').length < 2 ? T.errName : !/^\+?[0-9][0-9 ()\/.-]{5,24}$/.test(v('phone')) ? T.errPhone
+        : (v('email') && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v('email'))) ? T.errEmail : !f.elements.consent.checked ? T.errConsent : '';
+      if (bad) { err.textContent = bad; err.hidden = false; return; }
+      err.hidden = true; btn.disabled = true; btn.textContent = T.sending;
+      fetch(C.callback.api, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ bot: C.bot, name: v('name'), company: v('company'), phone: v('phone'), email: v('email'),
+          slot: f.elements.slot.value, topic: v('topic'), hp: f.elements.hp.value, consent: true, startedAt: started, transcript: history.slice(1) }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); }, function () { return {}; })
+        .then(function (j) {
+          if (j && j.ok) { var ok = document.createElement('div'); ok.className = 'cb-bubble cb-cbok'; ok.innerHTML = md(T.done); f.replaceWith(ok); scroll(); }
+          else { err.textContent = T.errSend; err.hidden = false; btn.disabled = false; btn.textContent = T.submit; }
+        });
+    });
+    col.appendChild(f);
   }
   function userMsg(text) { var el = row('user'); el.bubble.textContent = text; }
 
