@@ -77,3 +77,8 @@ test("Fragenkatalog Teil 7: offene Themen sind im Prompt geregelt, statt erfunde
 test("Gebindegrößen kommen für Einzelprodukte aus den Produktseiten", () => {
   assert.deepEqual(missingFacts("Welche Gebindegrößen gibt es für die AK-Metallbeschichtung 5000?", ["12-kg", "32-kg"]), []);
 });
+
+test("Fachbegriffe: 'Verbrauch' findet die Ergiebigkeit im Technischen Merkblatt", () => {
+  assert.deepEqual(missingFacts("Wie hoch ist der Verbrauch von Ribo-Clean 3029?", ["150 ml/m"]), []);
+  assert.match(DEMO_BOTS.rickert.system, /Erwähne die Auszüge gegenüber dem Besucher nie/);
+});
