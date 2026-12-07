@@ -6,9 +6,10 @@ import { rateLimited, validate } from "../lib/guard.js";
 import { trimToSentence } from "./chat.js";
 import { buildIndex, contextBlock, search } from "../lib/demo-search.js";
 import { CHUNKS as RICKERT_CHUNKS } from "../lib/wissen-rickert.js";
+import { CHUNKS as FUGGER_CHUNKS } from "../lib/wissen-fugger.js";
 
 // knowledge chunks per bot (website pages and PDFs), searched per question
-const KNOWLEDGE = { rickert: RICKERT_CHUNKS };
+const KNOWLEDGE = { rickert: RICKERT_CHUNKS, fugger: FUGGER_CHUNKS };
 const indexes = {};
 export function knowledgeFor(cfg, query) {
   const chunks = cfg.knowledge && KNOWLEDGE[cfg.knowledge];
